@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import type { Profile } from "./profile-review";
+import ApplyKit, { type Item } from "./apply-kit";
 
-type Item = { title: string; type: string; url: string; deadline: string; status: string; reason: string };
 type Step = { text: string; failed?: boolean };
 const card = "rounded-xl border border-light-outline-variant p-4";
 
-export default function Workspace({ goal, profile }: { goal: string; profile: Profile }) {
+export default function Workspace({ goal, profile, resume }: { goal: string; profile: Profile; resume: File }) {
   const [steps, setSteps] = useState<Step[]>([]);
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState("");
@@ -74,6 +74,7 @@ export default function Workspace({ goal, profile }: { goal: string; profile: Pr
           <p className="text-sm text-light-on-surface-variant">{i.type} · Deadline: {i.deadline || "not stated, check the source"}</p>
           <p className="mt-2 text-sm">{i.reason}</p>
           <a href={i.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-medium text-light-primary">Source listing ↗</a>
+          {i.status !== "Not eligible" && <ApplyKit item={i} profile={profile} resume={resume} />}
         </article>
       ))}
     </div>

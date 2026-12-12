@@ -14,7 +14,7 @@ export type Profile = {
 const FIELDS = ["name", "college", "department", "year", "location"] as const;
 const box = "rounded-xl border border-light-outline-variant bg-transparent px-3 py-2";
 
-export default function ProfileReview({ initial, goal }: { initial: Profile; goal: string }) {
+export default function ProfileReview({ initial, goal, resume }: { initial: Profile; goal: string; resume: File }) {
   const [profile, setProfile] = useState(initial);
   const [skill, setSkill] = useState("");
 
@@ -68,7 +68,7 @@ export default function ProfileReview({ initial, goal }: { initial: Profile; goa
         <button type="button" onClick={addSkill} className={box}>Add</button>
       </div>
 
-      <Workspace goal={goal} profile={profile} />
+      <Workspace goal={goal} profile={profile} resume={resume} />
     </div>
   );
 }
