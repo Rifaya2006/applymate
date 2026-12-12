@@ -1,69 +1,95 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import ThemeToggle from "./theme-toggle";
 
 export default function Home() {
+  const [goal, setGoal] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function readResume() {
+    if (!file) return;
+    setLoading(true);
+    setError("");
+    setText("");
+    try {
+      const body = new FormData();
+      body.append("resume", file);
+      const res = await fetch("/api/resume", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setText(data.text);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <>
+      <header className="flex items-center justify-between border-b border-light-outline-variant px-6 py-3">
+        <span className="text-lg font-bold">🎓 ApplyMate</span>
+        <ThemeToggle />
+      </header>
+
+      <main className="mx-auto max-w-3xl px-4 py-12">
+        <h1 className="text-center text-3xl font-bold sm:text-4xl">
+          Find the right internships and scholarships, without the tab chaos.
+        </h1>
+        <p className="mt-4 text-center text-light-on-surface-variant">
+          Say what you need and upload your resume. You approve every send.
+        </p>
+
+        <section className="mt-8 space-y-4 rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-6 shadow-sm">
+          <label className="block">
+            <span className="text-sm font-medium">What are you looking for?</span>
+            <textarea
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+              rows={4}
+              placeholder="Paid summer web development internships, remote or in Chennai"
+              className="mt-2 w-full rounded-xl border border-light-outline-variant bg-transparent p-4"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">Resume (PDF, up to 4 MB)</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setText("");
+                setError("");
+              }}
+              className="mt-2 block w-full rounded-xl border border-dashed border-light-outline p-4 text-sm"
+            />
+          </label>
+
+          <button
+            onClick={readResume}
+            disabled={!file || loading}
+            className="w-full rounded-xl bg-light-primary px-6 py-3 font-medium text-light-on-primary disabled:opacity-50"
           >
-            Documentation
-          </a>
-        </div>
+            {loading ? "Reading your resume…" : "Read my resume"}
+          </button>
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-light-error-container p-4 text-sm text-light-on-error-container">
+              {error}
+            </p>
+          )}
+          {text && (
+            <div className="rounded-xl bg-success-container p-4 text-sm text-on-success-container">
+              <p className="font-medium">Resume read successfully</p>
+              <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap">{text}</p>
+            </div>
+          )}
+        </section>
       </main>
-    </div>
+    </>
   );
 }
