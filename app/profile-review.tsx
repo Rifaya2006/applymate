@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Workspace from "./workspace";
 
 export type Profile = {
   name: string;
@@ -13,7 +14,7 @@ export type Profile = {
 const FIELDS = ["name", "college", "department", "year", "location"] as const;
 const box = "rounded-xl border border-light-outline-variant bg-transparent px-3 py-2";
 
-export default function ProfileReview({ initial }: { initial: Profile }) {
+export default function ProfileReview({ initial, goal }: { initial: Profile; goal: string }) {
   const [profile, setProfile] = useState(initial);
   const [skill, setSkill] = useState("");
 
@@ -66,6 +67,8 @@ export default function ProfileReview({ initial }: { initial: Profile }) {
         />
         <button type="button" onClick={addSkill} className={box}>Add</button>
       </div>
+
+      <Workspace goal={goal} profile={profile} />
     </div>
   );
 }

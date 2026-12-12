@@ -91,7 +91,7 @@ export default function Home() {
               {error}
             </p>
           )}
-          {profile && <ProfileReview initial={profile} />}
+          {profile && <ProfileReview initial={profile} goal={goal} />}
         </section>
       </main>
     </>
