@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import ThemeToggle from "./theme-toggle";
+import ProfileReview, { type Profile } from "./profile-review";
 
 export default function Home() {
   const [goal, setGoal] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [text, setText] = useState("");
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -13,14 +14,22 @@ export default function Home() {
     if (!file) return;
     setLoading(true);
     setError("");
-    setText("");
+    setProfile(null);
     try {
       const body = new FormData();
       body.append("resume", file);
       const res = await fetch("/api/resume", { method: "POST", body });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setText(data.text);
+
+      const ai = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: data.text }),
+      });
+      const result = await ai.json();
+      if (!ai.ok) throw new Error(result.error);
+      setProfile(result.profile);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {
@@ -62,7 +71,7 @@ export default function Home() {
               accept="application/pdf"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
-                setText("");
+                setProfile(null);
                 setError("");
               }}
               className="mt-2 block w-full rounded-xl border border-dashed border-light-outline p-4 text-sm"
@@ -82,12 +91,7 @@ export default function Home() {
               {error}
             </p>
           )}
-          {text && (
-            <div className="rounded-xl bg-success-container p-4 text-sm text-on-success-container">
-              <p className="font-medium">Resume read successfully</p>
-              <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap">{text}</p>
-            </div>
-          )}
+          {profile && <ProfileReview initial={profile} />}
         </section>
       </main>
     </>
