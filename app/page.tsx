@@ -17,7 +17,11 @@ export default function Home() {
     setProfile(null);
     try {
       const body = new FormData();
-      body.append("resume", file);
+      // Phones can list cloud files that the browser cannot open, so read it first.
+      const bytes = await file.arrayBuffer().catch(() => {
+        throw new Error("Could not open that file. Download it to your phone, then choose it again.");
+      });
+      body.append("resume", new Blob([bytes], { type: "application/pdf" }), file.name);
       const res = await fetch("/api/resume", { method: "POST", body });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
