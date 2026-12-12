@@ -1,26 +1,8 @@
 @import "tailwindcss";
+@config "../tailwind.config.js";
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+:root{color-scheme:light;--primary:55 48 163;--on-primary:255 255 255;--primary-container:226 223 255;--on-primary-container:31 16 142;--secondary:91 90 134;--on-secondary:255 255 255;--secondary-container:234 230 247;--on-secondary-container:45 44 85;--error:186 26 26;--on-error:255 255 255;--error-container:255 218 214;--on-error-container:147 0 10;--background:248 248 252;--on-background:27 27 34;--surface:248 248 252;--surface-container-lowest:255 255 255;--surface-container-low:243 242 250;--surface-container:236 234 245;--surface-container-high:229 227 240;--on-surface:27 27 34;--on-surface-variant:70 69 83;--outline:119 117 132;--outline-variant:212 209 226;--success:0 105 72;--on-success:255 255 255;--success-container:192 237 211;--on-success-container:0 56 37;--warning:141 75 0;--on-warning:255 255 255;--warning-container:255 220 195;--on-warning-container:77 38 0;}
+:root.dark{color-scheme:dark;--primary:195 192 255;--on-primary:35 22 145;--primary-container:55 48 163;--on-primary-container:226 223 255;--secondary:196 193 245;--on-secondary:45 44 85;--secondary-container:67 66 109;--on-secondary-container:226 223 255;--error:255 180 171;--on-error:105 0 5;--error-container:147 0 10;--on-error-container:255 218 214;--background:19 19 26;--on-background:228 225 235;--surface:19 19 26;--surface-container-lowest:14 13 20;--surface-container-low:27 27 34;--surface-container:31 31 38;--surface-container-high:42 41 49;--on-surface:228 225 235;--on-surface-variant:200 196 213;--outline:145 143 158;--outline-variant:70 69 83;--success:125 219 166;--on-success:0 56 37;--success-container:0 81 58;--on-success-container:192 237 211;--warning:255 183 125;--on-warning:77 38 0;--warning-container:110 57 0;--on-warning-container:255 220 195;}
+html,body{background:rgb(var(--background));color:rgb(var(--on-background))}
+.dark .bg-white{background:rgb(var(--surface-container-lowest))}
