@@ -39,9 +39,8 @@ export default function Home() {
   const [view, setView] = useState<"home" | "working" | "results">("home");
   const [goal, setGoal] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [types, setTypes] = useState(["Scholarship", "Internship", "Job"]);
-  const [place, setPlace] = useState("India and abroad");
-  const [demoFail, setDemoFail] = useState(false);
+  const [types, setTypes] = useState<string[]>([]);
+  const [place, setPlace] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [finished, setFinished] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -77,7 +76,6 @@ export default function Home() {
   // One press: read resume, build profile, search. No extra clicks.
   async function run() {
     if (!file) return setError("Attach your resume (PDF) first.");
-    if (!types.length && !place && !goal.trim()) return setError("With no filters, type what you want to find.");
     setError("");
     setSteps([]);
     setItems([]);
@@ -94,7 +92,7 @@ export default function Home() {
       const { profile } = await json("/api/profile", { text });
       setProfile(profile);
       const request = [goal || "opportunities for me", types.length && `Types: ${types.join(", ")}`, place && `Where: ${place}`].filter(Boolean).join(" | ");
-      const res = await fetch("/api/search", { method: "POST", body: JSON.stringify({ goal: request, profile, demoFail }) });
+      const res = await fetch("/api/search", { method: "POST", body: JSON.stringify({ goal: request, profile }) });
       if (!res.ok || !res.body) throw new Error("Search failed. Try again.");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
@@ -189,7 +187,7 @@ export default function Home() {
             {["Remote internships", "Scholarships", "Developer jobs", "Hackathons"].map((x) => <button key={x} onClick={() => setGoal(x)} className={`${btn} rounded-full text-light-on-surface-variant`}>{x}</button>)}
           </div>
           <label className="mx-auto flex w-fit cursor-pointer items-center gap-2 rounded-2xl border-2 border-dashed border-light-primary bg-light-primary/10 px-6 py-3 font-semibold text-light-primary transition-transform hover:scale-105">
-            {file ? `✅ ${file.name} attached. Ready to search` : "📎 Attach resume (PDF)"}
+            {file ? `✅ ${file.name} · Update resume` : "📎 Attach resume (PDF)"}
             <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(""); }} />
           </label>
           <p className="flex items-center justify-center gap-2 pt-2 text-sm font-semibold">
@@ -201,10 +199,6 @@ export default function Home() {
             {["Scholarship", "Internship", "Job", "Hackathon"].map((t) => <button key={t} onClick={() => setTypes(toggle(types, t))} className={pill(types.includes(t))}>{t}s</button>)}
             {["India and abroad", "India", "Abroad"].map((p) => <button key={p} onClick={() => setPlace(p)} className={pill(place === p)}>{p}</button>)}
           </div>
-          <label className="flex justify-center gap-2 text-xs text-light-on-surface-variant">
-            <input type="checkbox" checked={demoFail} onChange={(e) => setDemoFail(e.target.checked)} />
-            Demo mode: make one search fail to show recovery
-          </label>
           {alert}
         </main>
       )}
@@ -244,7 +238,7 @@ export default function Home() {
         <main className="mx-auto max-w-4xl space-y-4 px-4 py-8">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">{items.length} opportunities, ranked by fit</h2>
-            <button className={`${primary} shrink-0 shadow-lg ring-4 ring-light-primary/25 transition-transform hover:scale-105`} onClick={() => setView("home")}>＋ New search</button>
+            <button className={`${primary} shrink-0 shadow-lg ring-4 ring-light-primary/25 transition-transform hover:scale-105`} onClick={() => { setGoal(""); setView("home"); }}>＋ New search</button>
           </div>
           <p className="text-sm text-light-on-surface-variant">Fit is an AI estimate. Confirm each deadline on the source page.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -279,12 +273,16 @@ export default function Home() {
                 <p className="text-light-on-surface-variant">{i.org}</p>
                 <p><b className="text-light-primary">Fits </b>{i.reason}</p>
                 {i.missing && <p><b className="text-warning">Missing </b>{i.missing}</p>}
-                <a href={i.url} target="_blank" rel="noreferrer" className="text-xs text-light-on-surface-variant underline">Source: {i.url.split("/")[2]}</a>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <a href={i.url} target="_blank" rel="noreferrer" className="rounded-lg border border-light-primary px-3 py-1 text-xs font-semibold text-light-primary">Apply on site ↗</a>
+                  <span className="text-xs text-light-on-surface-variant">Source: {i.url.split("/")[2]}</span>
+                </div>
               </div>
               <div className="flex shrink-0 flex-col gap-2 sm:w-40">
                 <div className="rounded-xl border border-light-outline-variant px-3 py-2">
                   <p className="text-xs text-light-on-surface-variant">Deadline</p>
                   <p className="font-semibold">{i.deadline ? new Date(i.deadline).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" }) : "Not stated"}</p>
+                  {!i.deadline && <p className="text-xs text-warning">Check it is still open</p>}
                   {i.deadline && <p className="text-xs text-warning">{Math.max(0, Math.ceil((Date.parse(i.deadline) - Date.now()) / 864e5))} days left</p>}
                 </div>
                 <button className={primary} disabled={!!busy || i.status === "Not eligible"} onClick={() => openDraft(i)}>{busy === i.url ? "Writing…" : "Review draft"}</button>
