@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ApplyMate
 
-## Getting Started
+An AI agent that takes a student from "what can I apply for?" to an application email that is ready to approve.
 
-First, run the development server:
+**Live app:** https://applymate-one.vercel.app
+
+## The user and the task
+
+**User:** Renuga, my classmate.
+**Task:** find an internship or job that fits her, then prepare the application.
+
+| | Time for one application |
+|---|---|
+| By hand | 15–30 minutes |
+| With ApplyMate | 2–5 minutes |
+
+## What it does
+
+1. You attach a resume (PDF) and say what you want in plain words.
+2. The agent builds a profile from the resume.
+3. It plans several web searches and runs them in parallel.
+4. It checks eligibility, rates the fit and ranks the results, showing each step.
+5. **Review draft** writes an application email that you can edit.
+6. Nothing is sent until you press **Approve and send**.
+
+It also has calendar reminders, saved items, drafts, sent emails and night mode. These lists and the profile are stored in your browser.
+
+## How it uses AI
+
+| Step | What happens |
+|---|---|
+| Resume check | Gemini rejects PDFs that are not resumes and extracts the profile |
+| Planning | Gemini writes 4–6 search queries from the request and profile |
+| Search | Tavily returns web pages |
+| Scoring | Gemini reads the pages in batches and judges eligibility and fit |
+| Verification | Code removes links that did not come from the search and past deadlines |
+| Drafting | Gemini writes the email using only profile and listing facts |
+
+**Tools and APIs:** Gemini, Tavily web search, PDF text extraction (`unpdf`), email (`nodemailer`), Google Calendar links and calendar invites.
+
+## Safety and failure handling
+
+- The send API refuses requests without approval.
+- Real email goes only to addresses in `ALLOWED_EMAILS`. Others go to an Ethereal test inbox.
+- If `gemini-3.5-flash-lite` fails, profile, planning, scoring and drafting try `gemini-3.1-flash-lite`.
+- If one search or scoring batch fails, the others continue and the screen says what failed.
+- API keys stay on the server.
+
+Problems found while testing, and the fixes:
+
+- A study material PDF was accepted as a resume. The app now rejects non-resumes.
+- A resume picked from Google Drive on a phone showed "Failed to fetch". The app now explains what to do.
+
+## Run it locally
 
 ```bash
+git clone https://github.com/Rifaya2006/applymate.git
+cd applymate
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+GOOGLE_GENERATIVE_AI_API_KEY=
+TAVILY_API_KEY=
+# Optional, for real email and calendar invites
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
+ALLOWED_EMAILS=
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Built with
 
-## Learn More
+Next.js, TypeScript, Tailwind CSS, Vercel AI SDK, Zod and Vercel.
 
-To learn more about Next.js, take a look at the following resources:
+## Known limitations
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Some closed listings can still appear. Check the source page before applying.
+- Fit scores and eligibility are AI estimates.
+- It does not fill forms on job portals.
+- Scanned (image-only) resumes are not supported.
+- Some phones cannot upload straight from Google Drive. Download the file first.
+- If a listing has no deadline, the calendar link suggests a check 7 days from now.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## AI assistance
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+I built this with Claude, which wrote most of the code and this README draft. I set up, tested and deployed the app and chose the features. UI ideas came from Google Stitch and a Scout clickable prototype.
