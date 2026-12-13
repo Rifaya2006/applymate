@@ -320,6 +320,7 @@ export default function Home() {
                 </p>
               </div>
               {section === "drafts" && <button className={primary} disabled={!file} onClick={() => { setEditing(false); setDraft(lib.drafts[n]); }}>{file ? "Open" : "Attach resume first"}</button>}
+              {section === "drafts" && <button className={btn} onClick={() => keep((l) => ({ ...l, drafts: l.drafts.filter((x) => x.item.url !== i.url) }))}>Delete</button>}
               {section === "saved" && (
                 <div className="flex flex-wrap gap-2">
                   <button className={primary} disabled={!file || !(profile ?? lib.profile) || !!busy} onClick={() => openDraft(i)}>{busy === i.url ? "Writing…" : "Send email"}</button>
