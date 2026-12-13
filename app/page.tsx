@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import ThemeToggle from "./theme-toggle";
 
 type Profile = { name: string; college: string; department: string; year: string; location: string; skills: string[] };
-type Item = { title: string; type: string; url: string; deadline: string; status: string; reason: string; missing: string; org: string; fit: number };
+type Item = { title: string; type: string; url: string; deadline: string; opens?: string; status: string; reason: string; missing: string; org: string; fit: number };
 type Draft = { item: Item; subject: string; body: string };
 
 const STAGES = [
@@ -30,9 +30,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TOOLS: [string, string][] = [["Planning", "planner"], ["searchWeb", "web_search"], ["Checking", "fit_scorer"], ["Removed", "code_check"], ["One batch", "fit_scorer"]];
 
 const calendarLink = (i: Item) => {
-  const d = i.deadline.replaceAll("-", "");
-  const next = new Date(Date.parse(i.deadline) + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Deadline: " + i.title)}&dates=${d}/${next}&details=${encodeURIComponent(i.url)}`;
+  const date = i.deadline || i.opens || new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const d = date.replaceAll("-", "");
+  const next = new Date(Date.parse(date) + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent((i.deadline ? "Deadline: " : "Check: ") + i.title)}&dates=${d}/${next}&details=${encodeURIComponent(i.url)}`;
 };
 
 export default function Home() {
@@ -47,7 +48,7 @@ export default function Home() {
   const [steps, setSteps] = useState<{ text: string; failed?: boolean }[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [tab, setTab] = useState("All");
-  const [lib, setLib] = useState<{ saved: Item[]; drafts: Draft[]; applied: { item: Item; real: boolean; on: string }[] }>({ saved: [], drafts: [], applied: [] });
+  const [lib, setLib] = useState<{ saved: Item[]; drafts: Draft[]; applied: { item: Item; real: boolean; on: string; to?: string; subject?: string; body?: string; link?: string }[]; profile?: Profile }>({ saved: [], drafts: [], applied: [] });
   const [section, setSection] = useState<"" | "saved" | "drafts" | "applied">("");
   const saved = lib.saved.map((i) => i.url);
   useEffect(() => {
@@ -91,6 +92,7 @@ export default function Home() {
       const { text } = await json("/api/resume", form);
       const { profile } = await json("/api/profile", { text });
       setProfile(profile);
+      keep((l) => ({ ...l, profile }));
       const request = [goal || "opportunities for me", types.length && `Types: ${types.join(", ")}`, place && `Where: ${place}`].filter(Boolean).join(" | ");
       const res = await fetch("/api/search", { method: "POST", body: JSON.stringify({ goal: request, profile }) });
       if (!res.ok || !res.body) throw new Error("Search failed. Try again.");
@@ -124,7 +126,7 @@ export default function Home() {
     setNote(null);
     setError("");
     try {
-      const d = await json("/api/draft", { profile, item });
+      const d = await json("/api/draft", { profile: profile ?? lib.profile, item });
       setEditing(false);
       const next = { item, subject: d.subject, body: d.body };
       setDraft(next);
@@ -145,7 +147,7 @@ export default function Home() {
     try {
       const d = await json("/api/send", form);
       setNote({ text: d.real ? `Email sent.${d.invited ? " Calendar invite sent to you." : ""}` : "Sent to a test inbox, not to a real person.", link: d.preview });
-      keep((l) => ({ ...l, drafts: l.drafts.filter((x) => x.item.url !== draft.item.url), applied: [{ item: draft.item, real: d.real, on: new Date().toLocaleDateString("en-IN") }, ...l.applied] }));
+      keep((l) => ({ ...l, drafts: l.drafts.filter((x) => x.item.url !== draft.item.url), applied: [{ item: draft.item, real: d.real, to, subject: draft.subject, body: draft.body, link: d.preview, on: new Date().toLocaleDateString("en-IN") }, ...l.applied] }));
       setDraft(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Nothing was sent.");
@@ -280,14 +282,14 @@ export default function Home() {
               </div>
               <div className="flex shrink-0 flex-col gap-2 sm:w-40">
                 <div className="rounded-xl border border-light-outline-variant px-3 py-2">
-                  <p className="text-xs text-light-on-surface-variant">Deadline</p>
-                  <p className="font-semibold">{i.deadline ? new Date(i.deadline).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" }) : "Not stated"}</p>
+                  <p className="text-xs text-light-on-surface-variant">{i.deadline ? "Deadline" : "Opens on"}</p>
+                  <p className="font-semibold">{i.deadline || i.opens ? new Date(i.deadline || i.opens!).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" }) : "Not stated"}</p>
                   {!i.deadline && <p className="text-xs text-warning">Check it is still open</p>}
                   {i.deadline && <p className="text-xs text-warning">{Math.max(0, Math.ceil((Date.parse(i.deadline) - Date.now()) / 864e5))} days left</p>}
                 </div>
                 <button className={primary} disabled={!!busy || i.status === "Not eligible"} onClick={() => openDraft(i)}>{busy === i.url ? "Writing…" : "Review draft"}</button>
                 <div className="flex gap-2">
-                  {i.deadline && <a className={`${btn} flex-1 text-center`} href={calendarLink(i)} target="_blank" rel="noreferrer">Calendar</a>}
+                  {<a className={`${btn} flex-1 text-center`} href={calendarLink(i)} target="_blank" rel="noreferrer">Calendar</a>}
                   <button className={`${btn} flex-1`} onClick={() => toggleSaved(i)}>{saved.includes(i.url) ? "Saved ✓" : "Save"}</button>
                 </div>
               </div>
@@ -300,9 +302,16 @@ export default function Home() {
         <main className="mx-auto max-w-3xl space-y-3 px-4 py-8">
           <h2 className="text-2xl font-bold capitalize">{section}</h2>
           {note && <p className={card}>{note.text} {note.link && <a className="underline" href={note.link} target="_blank" rel="noreferrer">View it</a>}</p>}
+          {!draft && alert}
+          {section !== "applied" && !file && (
+            <label className={`${btn} inline-block cursor-pointer`}>
+              📎 Attach resume to send emails
+              <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+          )}
           {!lib[section].length && <p className={card}>Nothing here yet.</p>}
           {(section === "saved" ? lib.saved : lib[section].map((x) => x.item)).map((i, n) => (
-            <div key={i.url + n} className={`${card} rise flex items-center justify-between gap-3`}>
+            <div key={i.url + n} className={`${card} rise flex flex-wrap items-center justify-between gap-3`}>
               <div className="min-w-0">
                 <a href={i.url} target="_blank" rel="noreferrer" className="font-semibold underline">{i.title}</a>
                 <p className="text-sm text-light-on-surface-variant">
@@ -311,7 +320,27 @@ export default function Home() {
                 </p>
               </div>
               {section === "drafts" && <button className={primary} disabled={!file} onClick={() => { setEditing(false); setDraft(lib.drafts[n]); }}>{file ? "Open" : "Attach resume first"}</button>}
-              {section === "saved" && <button className={btn} onClick={() => toggleSaved(i)}>Remove</button>}
+              {section === "saved" && (
+                <div className="flex flex-wrap gap-2">
+                  <button className={primary} disabled={!file || !(profile ?? lib.profile) || !!busy} onClick={() => openDraft(i)}>{busy === i.url ? "Writing…" : "Send email"}</button>
+                  <a className={btn} href={calendarLink(i)} target="_blank" rel="noreferrer">Calendar</a>
+                  <button className={btn} onClick={() => toggleSaved(i)}>Remove</button>
+                </div>
+              )}
+              {section === "applied" && (
+                <details className="w-full text-sm">
+                  <summary className="cursor-pointer font-semibold text-light-primary">View email</summary>
+                  {lib.applied[n].body ? (
+                    <div className="mt-2 space-y-2">
+                      <p>To: {lib.applied[n].to}<br />Subject: {lib.applied[n].subject}</p>
+                      <p className="whitespace-pre-wrap">{lib.applied[n].body}</p>
+                      {lib.applied[n].link && <a className="underline" href={lib.applied[n].link} target="_blank" rel="noreferrer">Open in test inbox</a>}
+                    </div>
+                  ) : (
+                    <p className="mt-2">This email was sent before viewing was added.</p>
+                  )}
+                </details>
+              )}
             </div>
           ))}
         </main>
