@@ -3,6 +3,9 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 
 const Profile = z.object({
+  isResume: z
+    .boolean()
+    .describe("True only if this is a personal resume or CV of one person, not notes, a textbook, a report or a form"),
   name: z.string(),
   college: z.string(),
   department: z.string(),
@@ -31,7 +34,14 @@ export async function POST(request: Request) {
         prompt: text,
         maxRetries: 1,
       });
-      return Response.json({ profile: output, model });
+      const { isResume, ...profile } = output;
+      if (!isResume) {
+        return Response.json(
+          { error: "This does not look like a resume. Please upload your resume or CV as a PDF." },
+          { status: 422 },
+        );
+      }
+      return Response.json({ profile, model });
     } catch (e) {
       console.error(model, e instanceof Error ? e.message : e);
     }
