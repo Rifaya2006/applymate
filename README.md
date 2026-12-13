@@ -4,6 +4,18 @@ An AI agent that takes a student from "what can I apply for?" to an application 
 
 **Live app:** https://applymate-one.vercel.app
 
+## What you can find
+
+ApplyMate finds **internships, jobs, hackathons and scholarships** in **India and abroad**.
+
+| Filter | Options |
+|---|---|
+| Opportunity type | Internship, Job, Hackathon, Scholarship |
+| Location | India, Abroad, India and abroad |
+| None | Search using only your request and resume |
+
+You can choose several opportunity types at once.
+
 ## The user and the task
 
 **User:** Renuga, my classmate.
