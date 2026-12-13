@@ -312,7 +312,7 @@ export default function Home() {
           {!lib[section].length && <p className={card}>Nothing here yet.</p>}
           {(section === "saved" ? lib.saved : lib[section].map((x) => x.item)).map((i, n) => (
             <div key={i.url + n} className={`${card} rise flex flex-wrap items-center justify-between gap-3`}>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <a href={i.url} target="_blank" rel="noreferrer" className="font-semibold underline">{i.title}</a>
                 <p className="text-sm text-light-on-surface-variant">
                   {i.type} · {i.deadline || "deadline not stated"}
