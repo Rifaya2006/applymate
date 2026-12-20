@@ -95,7 +95,3 @@ Next.js, TypeScript, Tailwind CSS, Vercel AI SDK, Zod and Vercel.
 - Scanned (image-only) resumes are not supported.
 - Some phones cannot upload straight from Google Drive. Download the file first.
 - If a listing has no deadline, the calendar link suggests a check 7 days from now.
-
-## AI assistance
-
-I built this with Claude, which wrote most of the code and this README draft. I set up, tested and deployed the app and chose the features. UI ideas came from Google Stitch and a Scout clickable prototype.
